@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Research Papers Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+  </head>
+  <body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+      <!-- Header -->
+      <header class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">
+          Research Papers Explorer
+        </h1>
+        <p class="text-gray-600">
+          Interactive tool for exploring research paper details
+        </p>
+      </header>
+
+      <!-- Paper Selection -->
+      <div class="mb-8">
+        <h2 class="text-xl font-semibold mb-4">Select a Paper</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button
+            id="paper1Btn"
+            class="p-4 bg-white rounded-lg shadow hover:shadow-md transition-shadow"
+          >
+            <h3 class="font-semibold mb-2">Paper 1</h3>
+            <p class="text-sm text-gray-600">Liberian National Police Study</p>
+          </button>
+          <button
+            id="paper2Btn"
+            class="p-4 bg-white rounded-lg shadow hover:shadow-md transition-shadow"
+          >
+            <h3 class="font-semibold mb-2">Paper 2</h3>
+            <p class="text-sm text-gray-600">Uganda Adolescent Girls Study</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filters -->
+      <div class="mb-8">
+        <h2 class="text-xl font-semibold mb-4">Filter by Category</h2>
+        <div class="flex flex-wrap gap-2">
+          <button
+            class="category-btn px-4 py-2 bg-blue-100 rounded-full text-blue-800 hover:bg-blue-200"
+          >
+            Basic Info
+          </button>
+          <button
+            class="category-btn px-4 py-2 bg-green-100 rounded-full text-green-800 hover:bg-green-200"
+          >
+            Methodology
+          </button>
+          <button
+            class="category-btn px-4 py-2 bg-purple-100 rounded-full text-purple-800 hover:bg-purple-200"
+          >
+            Results
+          </button>
+          <button
+            class="category-btn px-4 py-2 bg-yellow-100 rounded-full text-yellow-800 hover:bg-yellow-200"
+          >
+            Implementation
+          </button>
+        </div>
+      </div>
+
+      <!-- Content Display -->
+      <div id="contentDisplay" class="bg-white rounded-lg shadow p-6">
+        <div id="placeholder" class="text-center text-gray-500">
+          Select a paper and category to view details
+        </div>
+        <div id="paperContent" class="hidden">
+          <!-- Content will be dynamically inserted here -->
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentPaper = null;
+      let paperData = null;
+
+      // Fetch initial data
+      fetch("/api/papers")
+        .then((response) => response.json())
+        .then((data) => {
+          paperData = data;
+        })
+        .catch((error) => console.error("Error:", error));
+
+      // Paper selection handlers
+      document
+        .getElementById("paper1Btn")
+        .addEventListener("click", () => selectPaper("paper1"));
+      document
+        .getElementById("paper2Btn")
+        .addEventListener("click", () => selectPaper("paper2"));
+
+      // Category button handlers
+      document.querySelectorAll(".category-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (currentPaper) {
+            displayCategory(btn.textContent.trim().toLowerCase());
+          }
+        });
+      });
+
+      function selectPaper(paperId) {
+        currentPaper = paperId;
+        document.getElementById("placeholder").classList.add("hidden");
+        document.getElementById("paperContent").classList.remove("hidden");
+
+        // Update UI to show paper is selected
+        document
+          .getElementById("paper1Btn")
+          .classList.toggle("ring-2", paperId === "paper1");
+        document
+          .getElementById("paper2Btn")
+          .classList.toggle("ring-2", paperId === "paper2");
+
+        // Show initial category
+        displayCategory("basic_info");
+      }
+
+      function displayCategory(category) {
+        if (!paperData || !currentPaper) return;
+
+        const content = paperData[currentPaper][category];
+        const contentDiv = document.getElementById("paperContent");
+
+        // Create formatted content based on category
+        let html = `<h3 class="text-xl font-semibold mb-4">${formatCategoryTitle(
+          category
+        )}</h3>`;
+
+        if (typeof content === "object") {
+          html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+          for (const [key, value] of Object.entries(content)) {
+            html += `
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <div class="font-medium text-gray-700">${formatFieldName(
+                              key
+                            )}</div>
+                            <div class="text-gray-600">${value}</div>
+                        </div>
+                    `;
+          }
+          html += `</div>`;
+        } else {
+          html += `<p class="text-gray-600">${content}</p>`;
+        }
+
+        contentDiv.innerHTML = html;
+      }
+
+      function formatCategoryTitle(category) {
+        return category
+          .split("_")
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" ");
+      }
+
+      function formatFieldName(field) {
+        return field
+          .split("_")
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" ");
+      }
+    </script>
+  </body>
+</html>
