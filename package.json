@@ -1,14 +1,14 @@
 {
-  "name": "whatsapp-echo-webhook",
+  "name": "your-project-name",
   "version": "1.0.0",
-  "description": "An example WhatsApp webhook server",
+  "description": "Project description",
   "main": "server.py",
   "scripts": {
     "start": "python3 server.py",
     "stop": "pkill -f 'python3 server.py'",
     "restart": "pkill -f 'python3 server.py' && python3 server.py"
   },
-  "author": "Abiola Oyebanjo",
+  "author": "Your Name",
   "license": "MIT",
   "dependencies": {}
 }

@@ -14,8 +14,6 @@ SPREADSHEET_ID = os.getenv('GOOGLE_SHEETS_ID')
 RANGE_NAME = os.getenv('GOOGLE_SHEETS_RANGE')
 CREDENTIALS_PATH = 'credentials/credentials.json'
 
-
-
 def get_google_sheets_data():
     """
     Fetch data from Google Sheets using service account credentials
@@ -39,12 +37,64 @@ def get_google_sheets_data():
         df = pd.DataFrame(values[1:], columns=values[0])
         return df
     except Exception as e:
-        print("Error accessing Google Sheets: {}".format(e))  # Updated line
+        print("Error accessing Google Sheets: {}".format(e))
         return None
 
-# Rest of the code remains the same as in the first artifact...
+@app.route('/')
+def index():
+    """Serve the main application page"""
+    return render_template('index.html')
+
+@app.route('/api/data')
+def get_data():
+    """API endpoint to fetch Google Sheets data"""
+    try:
+        df = get_google_sheets_data()
+        if df is None:
+            return jsonify({'error': 'Failed to fetch data'}), 500
+        
+        # Convert DataFrame to dictionary format
+        data = df.to_dict(orient='records')
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/health')
+def health_check():
+    """Health check endpoint"""
+    return jsonify({'status': 'healthy'})
+
+@app.errorhandler(404)
+def not_found(e):
+    return jsonify({'error': 'Not found'}), 404
+
+@app.errorhandler(500)
+def server_error(e):
+    return jsonify({'error': 'Internal server error'}), 500
+
+# Environment variables validation
+def validate_env_vars():
+    required_vars = ['GOOGLE_SHEETS_ID', 'GOOGLE_SHEETS_RANGE']
+    missing_vars = [var for var in required_vars if not os.getenv(var)]
+    
+    if missing_vars:
+        print("Missing required environment variables:", missing_vars)
+        return False
+    return True
 
 if __name__ == '__main__':
+    # Validate environment variables
+    if not validate_env_vars():
+        print("Missing required environment variables. Exiting.")
+        exit(1)
+
+    # Ensure credentials directory exists
+    os.makedirs('credentials', exist_ok=True)
+    
+    # Check if credentials file exists
+    if not os.path.exists(CREDENTIALS_PATH):
+        print(f"Warning: Credentials file not found at {CREDENTIALS_PATH}")
+    
     # Glitch expects the app to listen on port 3000
     port = int(os.environ.get("PORT", 3000))
-    app.run(host='0.0.0.0', port=port)
+    app.run(host='0.0.0.0', port=port, debug=True)
