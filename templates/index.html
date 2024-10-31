@@ -101,65 +101,32 @@
         // State management
         let activeCategories = new Set();
         let searchTerm = '';
-        let selectedPaper = null;
+        let selectedPaper = '';
         let papersData = null;
 
         function getFieldCategory(fieldName) {
             for (const [category, fields] of Object.entries(fieldCategories)) {
-                if (fields.some(f => fieldName.toLowerCase().includes(f.toLowerCase()))) {
+                if (fields.includes(fieldName)) {
                     return category;
                 }
             }
             return 'other';
         }
 
-        // Initialize event listeners
-        document.addEventListener('DOMContentLoaded', () => {
-            initializeEventListeners();
-            fetchPapers();
-        });
-
-        function initializeEventListeners() {
-            // Paper selector
-            document.getElementById('paperSelector').addEventListener('change', (e) => {
-                selectedPaper = e.target.value;
-                updateDisplay();
-            });
-
-            // Category filters
-            document.querySelectorAll('.category-btn').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    const category = e.target.dataset.category;
-                    if (activeCategories.has(category)) {
-                        activeCategories.delete(category);
-                        e.target.classList.remove('bg-blue-500', 'text-white');
-                        e.target.classList.add('bg-white');
-                    } else {
-                        activeCategories.add(category);
-                        e.target.classList.remove('bg-white');
-                        e.target.classList.add('bg-blue-500', 'text-white');
-                    }
-                    updateDisplay();
-                });
-            });
-
-            // Search filter
-            document.getElementById('searchFilter').addEventListener('input', (e) => {
-                searchTerm = e.target.value.toLowerCase();
-                updateDisplay();
-            });
-        }
-
         function createTableRow(field) {
             const matchesSearch = searchTerm === '' || 
                 field.name.toLowerCase().includes(searchTerm) || 
-                field.paper1Response?.toLowerCase().includes(searchTerm) ||
-                field.paper2Response?.toLowerCase().includes(searchTerm);
+                (field.paper1Response?.toLowerCase() || '').includes(searchTerm) ||
+                (field.paper2Response?.toLowerCase() || '').includes(searchTerm);
             
             const category = getFieldCategory(field.name);
             const matchesCategory = activeCategories.size === 0 || activeCategories.has(category);
+            
+            const matchesPaper = !selectedPaper || 
+                (selectedPaper === '1' && field.paper1Response) || 
+                (selectedPaper === '2' && field.paper2Response);
 
-            if (!matchesSearch || !matchesCategory) {
+            if (!matchesSearch || !matchesCategory || !matchesPaper) {
                 return '';
             }
 
@@ -183,6 +150,48 @@
                     </td>
                 </tr>
             `;
+        }
+
+        // Initialize event listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeEventListeners();
+            fetchPapers();
+        });
+
+        function initializeEventListeners() {
+            // Paper selector
+            document.getElementById('paperSelector').addEventListener('change', (e) => {
+                selectedPaper = e.target.value;
+                updateDisplay();
+            });
+
+            // Category filters
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const category = e.target.dataset.category;
+                    // Reset all buttons first
+                    document.querySelectorAll('.category-btn').forEach(button => {
+                        button.classList.remove('bg-blue-500', 'text-white');
+                        button.classList.add('bg-white');
+                    });
+                    activeCategories.clear();
+                    
+                    // Set new active category
+                    if (category !== activeCategories.values().next().value) {
+                        activeCategories.add(category);
+                        e.target.classList.remove('bg-white');
+                        e.target.classList.add('bg-blue-500', 'text-white');
+                    }
+                    
+                    updateDisplay();
+                });
+            });
+
+            // Search filter
+            document.getElementById('searchFilter').addEventListener('input', (e) => {
+                searchTerm = e.target.value.toLowerCase();
+                updateDisplay();
+            });
         }
 
         async function fetchPapers() {
@@ -241,11 +250,7 @@
 
             let html = '';
             papersData.forEach(field => {
-                if (!selectedPaper || 
-                    (selectedPaper === '1' && field.paper1Response) || 
-                    (selectedPaper === '2' && field.paper2Response)) {
-                    html += createTableRow(field);
-                }
+                html += createTableRow(field);
             });
 
             tableBody.innerHTML = html;
