@@ -3,59 +3,151 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Academic Papers Database</title>
+    <title>Academic Papers Analysis</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-100">
+<body class="bg-gray-50">
     <div class="container mx-auto px-4 py-8">
-        <h1 class="text-3xl font-bold mb-6">Academic Papers Database</h1>
-        <div id="loading" class="text-gray-600">Loading papers...</div>
+        <h1 class="text-3xl font-bold mb-6 text-gray-800">Academic Papers Analysis</h1>
+
+        <!-- Paper Selection -->
+        <div class="mb-8">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Select Paper</label>
+            <select id="paperSelector" class="w-full max-w-xs px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="">View All Papers</option>
+                <option value="1">Paper 1</option>
+                <option value="2">Paper 2</option>
+            </select>
+        </div>
+
+        <!-- Response Type Filter -->
+        <div class="mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-gray-700">Filter by Response Type</h2>
+            <div class="flex flex-wrap gap-4" id="responseTypeFilters">
+                <button class="filter-btn px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50" data-type="open-text">
+                    Open Text
+                </button>
+                <button class="filter-btn px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50" data-type="numeric">
+                    Numeric
+                </button>
+                <button class="filter-btn px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50" data-type="CV">
+                    CV
+                </button>
+            </div>
+        </div>
+
+        <!-- Search Filter -->
+        <div class="mb-8">
+            <div class="max-w-xl">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Search Fields</label>
+                <input type="text" id="searchFilter" class="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Search field names or values...">
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="text-gray-600">
+            <div class="flex items-center space-x-2">
+                <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
+                <span>Loading papers...</span>
+            </div>
+        </div>
+
+        <!-- Error State -->
         <div id="error" class="text-red-600 hidden"></div>
+
+        <!-- Papers Container -->
         <div id="papers-container" class="space-y-6 hidden">
-            <!-- Papers will be dynamically inserted here -->
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Field</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Response Options</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Paper 1 Response</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Paper 2 Response</th>
+                        </tr>
+                    </thead>
+                    <tbody id="papers-table-body" class="bg-white divide-y divide-gray-200"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 
     <script>
-        function createPaperCard(paper) {
-            const card = document.createElement('div');
-            card.className = 'bg-white shadow-lg rounded-lg p-6';
+        // State management
+        let activeFilters = new Set();
+        let searchTerm = '';
+        let selectedPaper = null;
+        let papersData = null;
 
-            let html = `<h2 class="text-2xl font-semibold mb-4">Paper ${paper.paper_number}</h2>`;
-            
-            // Create fields table
-            html += `
-                <div class="overflow-x-auto">
-                    <table class="min-w-full table-auto">
-                        <thead>
-                            <tr class="bg-gray-50">
-                                <th class="px-4 py-2 text-left">Field</th>
-                                <th class="px-4 py-2 text-left">Value</th>
-                                <th class="px-4 py-2 text-left">Type</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-            `;
+        // Initialize event listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeEventListeners();
+            fetchPapers();
+        });
 
-            // Add each field
-            Object.entries(paper.fields).forEach(([fieldName, fieldData]) => {
-                html += `
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 font-medium">${fieldName}</td>
-                        <td class="px-4 py-2">${fieldData.value}</td>
-                        <td class="px-4 py-2 text-gray-600"><span class="inline-block px-2 py-1 bg-gray-100 rounded-full text-sm">${fieldData.type}</span></td>
-                    </tr>
-                `;
+        function initializeEventListeners() {
+            // Paper selector
+            document.getElementById('paperSelector').addEventListener('change', (e) => {
+                selectedPaper = e.target.value;
+                updateDisplay();
             });
 
-            html += `
-                        </tbody>
-                    </table>
-                </div>
-            `;
+            // Response type filters
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const type = e.target.dataset.type;
+                    if (activeFilters.has(type)) {
+                        activeFilters.delete(type);
+                        e.target.classList.remove('bg-blue-500', 'text-white');
+                        e.target.classList.add('bg-white');
+                    } else {
+                        activeFilters.add(type);
+                        e.target.classList.remove('bg-white');
+                        e.target.classList.add('bg-blue-500', 'text-white');
+                    }
+                    updateDisplay();
+                });
+            });
 
-            card.innerHTML = html;
-            return card;
+            // Search filter
+            document.getElementById('searchFilter').addEventListener('input', (e) => {
+                searchTerm = e.target.value.toLowerCase();
+                updateDisplay();
+            });
+        }
+
+        function createTableRow(field) {
+            const matchesSearch = searchTerm === '' || 
+                field.name.toLowerCase().includes(searchTerm) || 
+                field.paper1Response?.toLowerCase().includes(searchTerm) ||
+                field.paper2Response?.toLowerCase().includes(searchTerm);
+            
+            const matchesType = activeFilters.size === 0 || 
+                activeFilters.has(field.responseOptions?.toLowerCase());
+
+            if (!matchesSearch || !matchesType) {
+                return '';
+            }
+
+            return `
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        ${field.name}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                            ${field.responseOptions || 'N/A'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${field.paper1Response || 'N/A'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${field.paper2Response || 'N/A'}
+                    </td>
+                </tr>
+            `;
         }
 
         async function fetchPapers() {
@@ -64,26 +156,41 @@
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-                const papers = await response.json();
+                const data = await response.json();
                 
-                if (papers.length === 0) {
+                if (!data || data.length === 0) {
                     throw new Error('No papers available');
                 }
 
+                // Process the data into a format that's easier to work with
+                const processedData = [];
+                const paper1 = data.find(p => p.paper_number === 1)?.fields || {};
+                const paper2 = data.find(p => p.paper_number === 2)?.fields || {};
+
+                // Combine all unique fields
+                const allFields = new Set([...Object.keys(paper1), ...Object.keys(paper2)]);
+                
+                allFields.forEach(fieldName => {
+                    processedData.push({
+                        name: fieldName,
+                        responseOptions: paper1[fieldName]?.type || paper2[fieldName]?.type,
+                        paper1Response: paper1[fieldName]?.value,
+                        paper2Response: paper2[fieldName]?.value
+                    });
+                });
+
+                // Store processed data
+                papersData = processedData;
+                
                 // Hide loading message
                 document.getElementById('loading').classList.add('hidden');
                 
                 // Show papers container
-                const papersContainer = document.getElementById('papers-container');
-                papersContainer.classList.remove('hidden');
-                papersContainer.innerHTML = ''; // Clear existing content
-
-                // Add each paper
-                papers.forEach(paper => {
-                    const paperCard = createPaperCard(paper);
-                    papersContainer.appendChild(paperCard);
-                });
-
+                document.getElementById('papers-container').classList.remove('hidden');
+                
+                // Initial display
+                updateDisplay();
+                
             } catch (error) {
                 document.getElementById('loading').classList.add('hidden');
                 const errorElement = document.getElementById('error');
@@ -92,8 +199,21 @@
             }
         }
 
-        // Fetch papers when page loads
-        document.addEventListener('DOMContentLoaded', fetchPapers);
+        function updateDisplay() {
+            const tableBody = document.getElementById('papers-table-body');
+            if (!papersData) return;
+
+            let html = '';
+            papersData.forEach(field => {
+                if (!selectedPaper || 
+                    (selectedPaper === '1' && field.paper1Response) || 
+                    (selectedPaper === '2' && field.paper2Response)) {
+                    html += createTableRow(field);
+                }
+            });
+
+            tableBody.innerHTML = html;
+        }
     </script>
 </body>
 </html>
