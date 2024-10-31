@@ -141,52 +141,42 @@
         }
 
         function createTableRow(field) {
-    const matchesSearch = searchTerm === '' || 
-        field.name.toLowerCase().includes(searchTerm) || 
-        (field.paper1Response?.toLowerCase() || '').includes(searchTerm) ||
-        (field.paper2Response?.toLowerCase() || '').includes(searchTerm);
-    
-    const category = getFieldCategory(field.name);
-    const matchesCategory = activeCategories.size === 0 || activeCategories.has(category);
+            const matchesSearch = searchTerm === '' || 
+                field.name.toLowerCase().includes(searchTerm) || 
+                (field.paper1Response?.toLowerCase() || '').includes(searchTerm) ||
+                (field.paper2Response?.toLowerCase() || '').includes(searchTerm);
+            
+            const category = getFieldCategory(field.name);
+            const matchesCategory = activeCategories.size === 0 || activeCategories.has(category);
 
-    let showPaper1 = !selectedPaper || selectedPaper === '1';
-    let showPaper2 = !selectedPaper || selectedPaper === '2';
+            let showPaper1 = !selectedPaper || selectedPaper === '1';
+            let showPaper2 = !selectedPaper || selectedPaper === '2';
 
-    if (!matchesSearch || !matchesCategory) {
-        return '';
-    }
+            if (!matchesSearch || !matchesCategory) {
+                return '';
+            }
 
-    const responseTypeClass = responseTypeColors[field.responseOptions?.toLowerCase()] || 'bg-gray-100 text-gray-800';
+            const responseTypeClass = responseTypeColors[field.responseOptions?.toLowerCase()] || 'bg-gray-100 text-gray-800';
 
-    // Format the responses as links if they are URLs
-    const formatAsLink = (response) => {
-        const urlPattern = /^(https?:\/\/[^\s]+)/; // URL regex pattern
-        return urlPattern.test(response) ? `<a href="${response}" target="_blank" class="text-blue-600 underline">${response}</a>` : response;
-    };
-
-    const paper1Response = showPaper1 ? formatAsLink(field.paper1Response || 'N/A') : '';
-    const paper2Response = showPaper2 ? formatAsLink(field.paper2Response || 'N/A') : '';
-
-    return `
-        <tr>
-            <td class="px-6 py-4 text-sm font-medium text-gray-900 align-top">
-                ${field.name}
-            </td>
-            <td class="px-6 py-4 text-sm text-gray-500 align-top">
-                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${responseTypeClass}">
-                    ${field.responseOptions || 'N/A'}
-                </span>
-            </td>
-            <td class="px-6 py-4 text-sm text-gray-500 align-top whitespace-pre-line">
-                ${paper1Response}
-            </td>
-            <td class="px-6 py-4 text-sm text-gray-500 align-top whitespace-pre-line">
-                ${paper2Response}
-            </td>
-        </tr>
-    `;
-}
-
+            return `
+                <tr>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900 align-top">
+                        ${field.name}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-500 align-top">
+                        <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${responseTypeClass}">
+                            ${field.responseOptions || 'N/A'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-500 align-top whitespace-pre-line">
+                        ${showPaper1 ? (field.paper1Response || 'N/A') : ''}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-500 align-top whitespace-pre-line">
+                        ${showPaper2 ? (field.paper2Response || 'N/A') : ''}
+                    </td>
+                </tr>
+            `;
+        }
 
         function initializeEventListeners() {
             // Paper selector
