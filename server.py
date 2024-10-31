@@ -1,10 +1,14 @@
 import os
+from dotenv import load_dotenv  # Import load_dotenv
 from flask import Flask, render_template, jsonify
 import pandas as pd
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from google.oauth2 import service_account
 import json
+
+# Load environment variables from .env file
+load_dotenv()
 
 app = Flask(__name__)
 
@@ -58,6 +62,10 @@ def get_data():
         return jsonify(data)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+      
+      
+      
+      
 
 @app.route('/api/health')
 def health_check():
